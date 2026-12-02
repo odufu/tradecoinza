@@ -4,7 +4,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/config.php';
 
 /**
- * Returns a shared PDO instance connected to the tradecoinza database.
+ * Returns a shared PDO instance connected to the configured database.
  */
 function db(): PDO
 {
@@ -23,14 +23,18 @@ function db(): PDO
     try {
         $pdo = new PDO($dsn, DB_USER, DB_PASS, $options);
     } catch (PDOException $e) {
-        // Attempt initial creation if database does not exist yet
-        $rootDsn = sprintf('mysql:host=%s;port=%s;charset=utf8mb4', DB_HOST, DB_PORT);
-        $tempPdo = new PDO($rootDsn, DB_USER, DB_PASS, $options);
-        $schemaSql = file_get_contents(ROOT_PATH . '/database/schema.sql');
-        if ($schemaSql !== false) {
-            $tempPdo->exec($schemaSql);
+        // On local dev (e.g. XAMPP root), try auto-creating the database from schema.sql
+        if (DB_USER === 'root') {
+            $rootDsn = sprintf('mysql:host=%s;port=%s;charset=utf8mb4', DB_HOST, DB_PORT);
+            $tempPdo = new PDO($rootDsn, DB_USER, DB_PASS, $options);
+            $schemaSql = file_get_contents(ROOT_PATH . '/database/schema.sql');
+            if ($schemaSql !== false) {
+                $tempPdo->exec($schemaSql);
+            }
+            $pdo = new PDO($dsn, DB_USER, DB_PASS, $options);
+        } else {
+            throw new RuntimeException('Database connection failed. Check includes/config.local.php credentials.');
         }
-        $pdo = new PDO($dsn, DB_USER, DB_PASS, $options);
     }
 
     return $pdo;

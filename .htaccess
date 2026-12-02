@@ -1,4 +1,15 @@
 Options -Indexes
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # Allow SSL Domain Control Validation (/.well-known/) over HTTP so cPanel/Namecheap SSL always issues cleanly
+  RewriteCond %{REQUEST_URI} !^/\.well-known/
+  # Automatically enforce HTTPS on live production domains (skipped on localhost/XAMPP)
+  RewriteCond %{HTTPS} !=on
+  RewriteCond %{HTTP:X-Forwarded-Proto} !https
+  RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:\d+)?$ [NC]
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+</IfModule>
+
 <IfModule mod_headers.c>
   Header set X-Content-Type-Options "nosniff"
   Header set X-Frame-Options "SAMEORIGIN"
